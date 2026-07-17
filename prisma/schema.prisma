@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UpstoxConnection {
+  id                 String    @id @default(uuid())
+  userId             String    @unique
+  accessToken        String
+  refreshToken       String?
+  tokenType          String?
+  scope              String?
+  expiresAt          DateTime?
+  profile            Json?
+  lastAuthenticatedAt DateTime @default(now())
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([revokedAt])
+}
+
+model Instrument {
+  id             String    @id @default(uuid())
+  instrumentKey  String    @unique @map("instrument_key")
+  exchange       String
+  symbol         String
+  companyName    String?   @map("company_name")
+  isin           String?
+  tickSize       Float?    @map("tick_size")
+  lotSize        Int?      @map("lot_size")
+  expiry         DateTime?
+  strike         Float?
+  instrumentType String?   @map("instrument_type")
+  segment        String?
+  raw            Json?
+  syncedAt       DateTime  @default(now()) @map("synced_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([exchange])
+  @@index([symbol])
+  @@index([isin])
+  @@index([instrumentType])
+  @@index([expiry])
+  @@map("instruments")
+}
+
+model InstrumentSyncRun {
+  id           String    @id @default(uuid())
+  status       String
+  exchanges    String[]
+  totalFetched Int       @default(0) @map("total_fetched")
+  totalUpserted Int      @default(0) @map("total_upserted")
+  error        String?
+  startedAt    DateTime  @default(now()) @map("started_at")
+  finishedAt   DateTime? @map("finished_at")
+
+  @@index([status])
+  @@index([startedAt])
+  @@map("instrument_sync_runs")
+}
+
+model MarketCandle {
+  id            String   @id @default(uuid())
+  instrumentKey String   @map("instrument_key")
+  timeframe     String
+  timestamp     DateTime
+  open          Float
+  high          Float
+  low           Float
+  close         Float
+  volume        Float
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([instrumentKey, timeframe, timestamp])
+  @@index([instrumentKey, timeframe, timestamp])
+  @@map("market_candles")
+}
+
+model IndicatorCalculation {
+  id            String   @id @default(uuid())
+  instrumentKey String   @map("instrument_key")
+  timeframe     String
+  indicator     String
+  parameters    Json
+  values        Json
+  source        String   @default("manual")
+  calculatedAt  DateTime @default(now()) @map("calculated_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([instrumentKey, timeframe, indicator])
+  @@index([calculatedAt])
+  @@map("indicator_calculations")
+}
+
+model IndicatorConfig {
+  id            String    @id @default(uuid())
+  instrumentKey String    @map("instrument_key")
+  timeframe     String
+  indicator     String
+  parameters    Json
+  lookback      Int       @default(250)
+  active        Boolean   @default(true)
+  lastRunAt     DateTime? @map("last_run_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([active])
+  @@index([instrumentKey, timeframe, indicator])
+  @@map("indicator_configs")
+}
+
+model Recommendation {
+  id            String   @id @default(uuid())
+  instrumentKey String   @map("instrument_key")
+  signal        String
+  aiScore       Int      @map("ai_score")
+  confidence    Int
+  risk          Int
+  entryPrice    Float    @map("entry_price")
+  stopLoss      Float    @map("stop_loss")
+  targets       Json
+  explanation   Json
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([instrumentKey, createdAt])
+  @@index([signal, aiScore])
+  @@map("recommendations")
+}
+
+model ScannerRun {
+  id            String   @id @default(uuid())
+  universe      String
+  scannedCount  Int      @map("scanned_count")
+  buyCount      Int      @map("buy_count")
+  sellCount     Int      @map("sell_count")
+  result        Json
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("scanner_runs")
+}

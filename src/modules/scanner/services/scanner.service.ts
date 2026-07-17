@@ -1,0 +1,9 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { AnalysisService } from '../../analysis/services/analysis.service';
+import { MarketDataService } from '../../market-data/services/market-data.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
+@Injectable() export class ScannerService {
+  private readonly logger = new Logger(ScannerService.name);
+  constructor(private readonly marketData:MarketDataService, private readonly analysis:AnalysisService, private readonly prisma:PrismaService) {}
+  run() { this.logger.log('Scanner Started'); const rows=this.marketData.getLatestTicks().map(t=>{try{return this.analysis.analyze(t.instrumentKey)}catch(error){this.logger.debug(`Skipping instrumentKey=${t.instrumentKey}: ${error instanceof Error ? error.message : 'analysis failed'}`);return null}}).filter((x):x is NonNullable<typeof x>=>x!==null); const buy=rows.filter(x=>x.signal==='BUY').sort((a,b)=>b.aiScore-a.aiScore).slice(0,10); const sell=rows.filter(x=>x.signal==='SELL').sort((a,b)=>b.aiScore-a.aiScore).slice(0,10); const result={asOf:new Date().toISOString(), universeSize:rows.length, topBuy:buy, topSell:sell, watchlist:rows.filter(x=>x.signal==='WATCH').sort((a,b)=>b.aiScore-a.aiScore).slice(0,10), disclaimer:'Analysis and educational information only. No orders are placed by this API.'}; this.logger.log(`Top Buy Generated count=${buy.length}`); this.logger.log(`Top Sell Generated count=${sell.length}`); this.logger.log(`Scanner Finished universeSize=${rows.length}`); void this.prisma.scannerRun.create({data:{universe:'live-cache',scannedCount:rows.length,buyCount:buy.length,sellCount:sell.length,result}}).catch((error: unknown)=>this.logger.error('Unable to persist scanner run', error instanceof Error ? error.stack : undefined)); return result; }
+}

@@ -1,0 +1,2 @@
+import { Module } from '@nestjs/common'; import { AnalysisModule } from '../analysis/analysis.module'; import { MarketDataModule } from '../market-data/market-data.module'; import { ScannerController } from './controllers/scanner.controller'; import { RecommendationsController } from './controllers/recommendations.controller'; import { ScannerService } from './services/scanner.service';
+@Module({imports:[MarketDataModule,AnalysisModule],controllers:[ScannerController,RecommendationsController],providers:[ScannerService]}) export class ScannerModule {}
